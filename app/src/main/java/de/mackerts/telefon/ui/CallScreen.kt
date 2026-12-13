@@ -461,6 +461,9 @@ private fun IncomingContent(
             if (info.isWifi) WifiMark()
             Text(subtitle, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium)
         }
+        if (match == null && info.number.isNotBlank()) {
+            SpamHint(info.number, onDark = true, modifier = Modifier.padding(top = 10.dp))
+        }
 
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             if (!hasPhoto) Monogram(match?.name)

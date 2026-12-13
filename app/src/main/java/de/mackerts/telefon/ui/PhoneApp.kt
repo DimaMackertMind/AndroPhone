@@ -73,6 +73,7 @@ import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.Cake
 import androidx.compose.material.icons.filled.AddAPhoto
 import de.mackerts.telefon.AppSettings
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.ui.draw.BlurredEdgeTreatment
@@ -1657,6 +1658,56 @@ private fun SpamScreen(blocked: List<BlockedEntry>, onBack: () -> Unit, onToggle
                     "Zusätzlich prüft der Spamfilter der Google Telefon-App im Hintergrund weiter, " +
                         "sofern dort unter Einstellungen → Anrufer-ID & Spam „Spamanrufe filtern“ aktiv ist.",
                     color = UI.Text3, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 26.dp, vertical = 10.dp),
+                )
+            }
+
+            item { SectionLabel("Spam-Warnung") }
+            item {
+                var pbOn by remember { mutableStateOf(de.mackerts.telefon.SpamCheck.enabled(ctx)) }
+                var token by remember { mutableStateOf(de.mackerts.telefon.SpamCheck.token(ctx)) }
+                var saved by remember { mutableStateOf(token.isNotEmpty()) }
+                Column(Modifier.padding(horizontal = 14.dp).clip(CardShape).background(UI.Surface)) {
+                    SettingSwitch(
+                        Icons.Filled.Warning, "Mit PhoneBlock prüfen",
+                        "Unbekannte Anrufer werden mit der kostenlosen Spam-Datenbank PhoneBlock geprüft. Es wird nur gewarnt, nie blockiert.",
+                        pbOn,
+                    ) { pbOn = it; de.mackerts.telefon.SpamCheck.setEnabled(ctx, it) }
+                    if (pbOn) {
+                        Divider(70.dp)
+                        Row(
+                            Modifier.fillMaxWidth().padding(start = 18.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(Modifier.weight(1f)) {
+                                if (token.isEmpty()) Text("Schlüssel (optional)", color = UI.Text3, fontSize = 15.sp)
+                                BasicTextField(
+                                    token, { token = it.trim(); saved = false },
+                                    singleLine = true, textStyle = TextStyle(color = UI.Text, fontSize = 15.sp),
+                                    cursorBrush = SolidColor(UI.Text),
+                                    visualTransformation = if (saved) androidx.compose.ui.text.input.PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+                            Text(
+                                if (saved && token.isNotEmpty()) "Gespeichert" else "Speichern",
+                                color = if (saved) UI.Text2 else UI.OnText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.clip(RoundedCornerShape(50))
+                                    .background(if (saved) Color.Transparent else UI.Text)
+                                    .clickable(enabled = !saved) {
+                                        de.mackerts.telefon.SpamCheck.setToken(ctx, token); saved = true
+                                    }
+                                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                            )
+                        }
+                    }
+                }
+                if (pbOn) Text(
+                    (if (token.isEmpty() || !saved) "Ohne Schlüssel wird die Nummer an PhoneBlock geschickt. " else "Mit Schlüssel wird nur ein Prüfwert statt der Nummer gesendet. ") +
+                        "Den kostenlosen Schlüssel bekommst du nach Anmeldung auf phoneblock.net in den Einstellungen (API-Zugang). Tippen zum Öffnen.",
+                    color = UI.Text3, fontSize = 13.sp,
+                    modifier = Modifier.padding(horizontal = 26.dp, vertical = 10.dp).clickable {
+                        runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://phoneblock.net/phoneblock/"))) }
+                    },
                 )
             }
 

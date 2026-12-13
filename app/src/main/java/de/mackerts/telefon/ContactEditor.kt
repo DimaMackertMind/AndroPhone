@@ -146,12 +146,15 @@ object ContactEditor {
                 .withValue(StructuredName.MIDDLE_NAME, e.middle.trim().ifEmpty { null })
                 .withValue(StructuredName.FAMILY_NAME, e.family.trim().ifEmpty { null })
                 .withValue(StructuredName.DISPLAY_NAME, display.ifEmpty { null })
+                // Make this the contact's shown name, even when WhatsApp/Telegram parts still carry the old one
+                .withValue(Data.IS_PRIMARY, 1).withValue(Data.IS_SUPER_PRIMARY, 1)
                 .build()
         } else if (display.isNotEmpty()) {
             ops += insert(StructuredName.CONTENT_ITEM_TYPE)
                 .withValue(StructuredName.GIVEN_NAME, e.given.trim().ifEmpty { null })
                 .withValue(StructuredName.FAMILY_NAME, e.family.trim().ifEmpty { null })
                 .withValue(StructuredName.DISPLAY_NAME, display)
+                .withValue(Data.IS_PRIMARY, 1).withValue(Data.IS_SUPER_PRIMARY, 1)
                 .build()
         }
 

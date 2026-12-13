@@ -174,6 +174,7 @@ internal fun CallInfoSheet(
                         listOfNotNull(match?.label ?: r.label, formatNumber(r.number)).joinToString(" · "),
                         color = UI.Text2, fontSize = 14.sp,
                     )
+                    if (hasNumber && match == null) SpamHint(r.number, onDark = false, modifier = Modifier.padding(top = 8.dp))
                     if (isBlocked) Text("Blockiert", color = UI.Missed, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 }
             }

@@ -15,6 +15,10 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.unit.dp
+import androidx.compose.material.icons.filled.Public
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -125,3 +129,39 @@ fun Modifier.fadeTopEdge(height: Dp = 56.dp): Modifier = this
             blendMode = BlendMode.DstIn,
         )
     }
+
+/** Spam / foreign-number hint for unknown callers (PhoneBlock + country). Warns only. */
+@androidx.compose.runtime.Composable
+internal fun SpamHint(number: String, onDark: Boolean, modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val res by androidx.compose.runtime.produceState<de.mackerts.telefon.SpamCheck.Result?>(null, number) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            if (number.isBlank() || de.mackerts.telefon.ContactRepo.lookup(ctx, number) != null) null
+            else de.mackerts.telefon.SpamCheck.check(ctx, number)
+        }
+    }
+    val r = res ?: return
+    val v = r.verdict?.takeIf { it.isSpam }
+    if (v == null && r.countryName == null) return
+    val danger = androidx.compose.ui.graphics.Color(0xFFFF453A)
+    val fg = if (v != null) (if (onDark) androidx.compose.ui.graphics.Color.White else danger)
+        else if (onDark) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.9f) else UI.Text2
+    val bg = if (v != null) danger.copy(alpha = if (onDark) 0.55f else 0.12f)
+        else if (onDark) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.14f) else UI.Text.copy(alpha = 0.06f)
+    val text = buildList {
+        if (v != null) add("Spam · ${v.label} · ${v.votes} Meldungen")
+        r.countryName?.let { add(if (v == null) "Unbekannt · $it" else it) }
+    }.joinToString(" · ")
+    androidx.compose.foundation.layout.Row(
+        modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).background(bg)
+            .padding(horizontal = 14.dp, vertical = 6.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+    ) {
+        androidx.compose.material3.Icon(
+            if (v != null) androidx.compose.material.icons.Icons.Filled.Warning else androidx.compose.material.icons.Icons.Filled.Public,
+            null, tint = fg, modifier = androidx.compose.ui.Modifier.size(15.dp),
+        )
+        androidx.compose.foundation.layout.Spacer(androidx.compose.ui.Modifier.width(6.dp))
+        androidx.compose.material3.Text(text, color = fg, fontSize = 13.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, maxLines = 1)
+    }
+}

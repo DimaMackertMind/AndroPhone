@@ -35,6 +35,9 @@ adb shell cmd role get-role-holders android.app.role.DIALER   # must print de.ma
 
 The app is the real default dialer on a real phone. A blind tap once placed a real call.
 
+- **Never `adb install` while the user may be calling.** Updating the package kills the InCallService; a call
+  that is running or being placed at that moment falls back to the stock Google dialer UI. Check
+  `adb shell dumpsys telecom | grep -A1 "mCalls:"` is empty right before installing, and tell the user an install is coming.
 - Take a screenshot (`adb exec-out screencap -p > file.png`) **before every tap** and look at it.
 - One tap per step. Never chain blind taps.
 - Never tap call buttons, favourite cards (tap = call), or swipe right on rows (= call).
