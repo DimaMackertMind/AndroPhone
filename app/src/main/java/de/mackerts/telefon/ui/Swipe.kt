@@ -27,6 +27,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.height
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -204,36 +206,54 @@ fun MessageSheet(number: String, onDismiss: () -> Unit) {
             app to icon
         }
     }
+    val name = remember(number) { runCatching { de.mackerts.telefon.ContactRepo.lookup(ctx, number)?.name }.getOrNull() }
+    fun open(app: MessengerApp) {
+        runCatching { ctx.startActivity(app.intent(number).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        scope.launch { state.hide() }.invokeOnCompletion { onDismiss() }
+    }
+    // Floating frosted-glass action sheet (iOS style): grouped rows + separate cancel pill
+    val glass = UI.Surface.copy(alpha = 0.90f)
+    val stroke = Color.White.copy(alpha = if (UI.light) 0.7f else 0.10f)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = state,
-        containerColor = UI.Surface,
-        dragHandle = {
-            Box(Modifier.padding(top = 10.dp, bottom = 6.dp).size(width = 40.dp, height = 4.dp).clip(CircleShape).background(UI.Surface3))
-        },
+        containerColor = Color.Transparent,
+        tonalElevation = 0.dp,
+        dragHandle = null,
     ) {
-        Column(Modifier.padding(horizontal = 20.dp).navigationBarsPadding().padding(bottom = 16.dp)) {
-            Text("Nachricht senden", color = UI.Text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-            Text(formatNumber(number), color = UI.Text2, fontSize = 15.sp)
-            Spacer(Modifier.size(18.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+        Column(Modifier.padding(horizontal = 10.dp).navigationBarsPadding().padding(bottom = 10.dp)) {
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(glass)
+                    .border(0.8.dp, stroke, RoundedCornerShape(26.dp)),
+            ) {
+                Column(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("Nachricht an", color = UI.Text2, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                    Text(name ?: formatNumber(number), color = UI.Text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    if (name != null) Text(formatNumber(number), color = UI.Text2, fontSize = 13.sp, maxLines = 1)
+                }
                 apps.forEach { (app, icon) ->
-                    Column(
-                        Modifier.width(80.dp).clip(RoundedCornerShape(16.dp)).clickable {
-                            runCatching { ctx.startActivity(app.intent(number).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                            scope.launch { state.hide() }.invokeOnCompletion { onDismiss() }
-                        }.padding(vertical = 8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
+                    Box(Modifier.fillMaxWidth().height(0.5.dp).background(UI.Text.copy(alpha = 0.08f)))
+                    Row(
+                        Modifier.fillMaxWidth().clickable { open(app) }.padding(horizontal = 18.dp).height(54.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Box(Modifier.size(56.dp).clip(RoundedCornerShape(16.dp)).background(UI.Surface2), contentAlignment = Alignment.Center) {
-                            if (icon != null) Image(icon, app.label, Modifier.size(56.dp))
-                            else Icon(Icons.Filled.ChatBubble, null, tint = UI.Text, modifier = Modifier.size(26.dp))
+                        Box(Modifier.size(32.dp).clip(RoundedCornerShape(9.dp)).background(UI.Text.copy(alpha = 0.06f)), contentAlignment = Alignment.Center) {
+                            if (icon != null) Image(icon, app.label, Modifier.size(32.dp))
+                            else Icon(Icons.Filled.ChatBubble, null, tint = UI.Text, modifier = Modifier.size(17.dp))
                         }
-                        Spacer(Modifier.size(8.dp))
-                        Text(app.label, color = UI.Text, fontSize = 12.sp, maxLines = 1)
+                        Spacer(Modifier.width(14.dp))
+                        Text(app.label, color = UI.Text, fontSize = 16.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = UI.Text2.copy(alpha = 0.6f), modifier = Modifier.size(20.dp))
                     }
                 }
             }
+            Spacer(Modifier.size(8.dp))
+            Box(
+                Modifier.fillMaxWidth().height(54.dp).clip(RoundedCornerShape(26.dp)).background(glass)
+                    .border(0.8.dp, stroke, RoundedCornerShape(26.dp))
+                    .clickable { scope.launch { state.hide() }.invokeOnCompletion { onDismiss() } },
+                contentAlignment = Alignment.Center,
+            ) { Text("Abbrechen", color = UI.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
         }
     }
 }
