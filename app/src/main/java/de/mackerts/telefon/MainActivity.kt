@@ -33,6 +33,7 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
+        Demo.on = intent?.getBooleanExtra("demo", false) == true
         handleIntent(intent)
         checkRole()
         if (!isDefault.value) requestRole() else askPermissions()

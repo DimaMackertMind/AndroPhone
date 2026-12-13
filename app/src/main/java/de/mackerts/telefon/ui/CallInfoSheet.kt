@@ -95,6 +95,13 @@ internal fun CallInfoSheet(
         value = if (r.number.isBlank()) null else withContext(Dispatchers.IO) { runCatching { ContactRepo.lookup(ctx, r.number) }.getOrNull() }
     }
     val calls by produceState(emptyList<CallDetail>(), r.ids) {
+        if (de.mackerts.telefon.Demo.on) {
+            value = (0 until r.count).map { i ->
+                CallDetail(if (i == 0) r.type else CallLog.Calls.OUTGOING_TYPE, r.date - i * 5_400_000L,
+                    if (r.type == CallLog.Calls.MISSED_TYPE && i == 0) 0 else 64L + i * 191, r.wifi && i == 0)
+            }
+            return@produceState
+        }
         value = withContext(Dispatchers.IO) {
             runCatching {
                 ctx.contentResolver.query(

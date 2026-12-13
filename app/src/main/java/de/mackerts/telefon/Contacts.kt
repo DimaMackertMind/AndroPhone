@@ -64,6 +64,7 @@ fun formatNumber(n: String): String =
 object ContactRepo {
 
     fun lookup(ctx: Context, number: String): ContactMatch? {
+        if (Demo.on) return Demo.match(number)
         if (number.isBlank() || !ctx.has(Manifest.permission.READ_CONTACTS)) return null
         val uri = Uri.withAppendedPath(PhoneLookup.CONTENT_FILTER_URI, Uri.encode(number))
         return ctx.contentResolver.query(
@@ -85,6 +86,7 @@ object ContactRepo {
     }
 
     fun all(ctx: Context, starredOnly: Boolean = false): List<Contact> {
+        if (Demo.on) return Demo.contacts(starredOnly)
         if (!ctx.has(Manifest.permission.READ_CONTACTS)) return emptyList()
         val sel = buildString {
             append("${Contacts.HAS_PHONE_NUMBER}=1")
@@ -114,6 +116,7 @@ object ContactRepo {
         all(ctx).firstOrNull { it.id == id }
 
     fun numbers(ctx: Context, contactId: Long): List<PhoneNumber> {
+        if (Demo.on) return Demo.numbers(contactId)
         if (!ctx.has(Manifest.permission.READ_CONTACTS)) return emptyList()
         return ctx.contentResolver.query(
             Phone.CONTENT_URI,
@@ -140,6 +143,7 @@ object ContactRepo {
     }
 
     fun recents(ctx: Context): List<RecentCall> {
+        if (Demo.on) return Demo.recents()
         if (!ctx.has(Manifest.permission.READ_CALL_LOG)) return emptyList()
         val raw: List<RecentCall> = ctx.contentResolver.query(
             CallLog.Calls.CONTENT_URI.buildUpon().appendQueryParameter(CallLog.Calls.LIMIT_PARAM_KEY, "500").build(),
@@ -210,6 +214,7 @@ object ContactRepo {
     fun clearPhotoCache() = cache.evictAll()
 
     fun loadBitmap(ctx: Context, uri: Uri, maxSize: Int = 1440): Bitmap? {
+        if (uri.scheme == "demo") return Demo.art(uri, maxSize)
         val key = "$uri@$maxSize"
         cache.get(key)?.let { return it }
         return runCatching {
@@ -285,6 +290,10 @@ object DialSearch {
     }
 
     fun index(ctx: Context): List<DialEntry> {
+        if (Demo.on) return Demo.dialEntries().map { (id, name, nl) ->
+            DialEntry(id, name, nl.first, nl.second, Demo.photoFor(id), digitForms(nl.first),
+                name.split(Regex("[\\s\\-]+")).filter { it.isNotBlank() }.map(::t9))
+        }
         if (!ctx.has(Manifest.permission.READ_CONTACTS)) return emptyList()
         return ctx.contentResolver.query(
             Phone.CONTENT_URI,
