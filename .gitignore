@@ -1,0 +1,19 @@
+# Build output
+build/
+app/build/
+.gradle/
+.kotlin/
+*.apk
+*.aab
+
+# Local machine
+local.properties
+.idea/
+*.iml
+.DS_Store
+captures/
+
+# Signing key – NEVER commit (keep a separate backup!)
+*.jks
+*.keystore
+keystore.properties
