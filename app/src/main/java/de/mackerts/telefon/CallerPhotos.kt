@@ -90,8 +90,22 @@ object CallerPhotos {
             ContentUris.withAppendedId(ContactsContract.RawContacts.CONTENT_URI, raw.first),
             ContactsContract.RawContacts.DisplayPhoto.CONTENT_DIRECTORY,
         )
+        val before = photoId(ctx, contactId)
         ctx.contentResolver.openAssetFileDescriptor(uri, "rw")?.use { fd ->
             fd.createOutputStream().use { photo.compress(Bitmap.CompressFormat.JPEG, 92, it) }
         }
+        // The provider stores the photo asynchronously. Wait (max ~4 s) until the contact
+        // points to the new photo file (the photo row id is reused), so lists that reload right after this show it.
+        repeat(40) {
+            val now = photoId(ctx, contactId)
+            if (now != null && now != before) return
+            Thread.sleep(100)
+        }
     }
+
+    private fun photoId(ctx: Context, contactId: Long): Long? =
+        ctx.contentResolver.query(
+            ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, contactId),
+            arrayOf(ContactsContract.Contacts.PHOTO_FILE_ID), null, null, null,
+        )?.use { c -> if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else null }
 }

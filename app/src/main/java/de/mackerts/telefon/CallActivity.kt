@@ -23,7 +23,9 @@ class CallActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setShowWhenLocked(true)
         setTurnScreenOn(true)
-        handle(intent)
+        // Only on a fresh start: after a recreation (e.g. dark mode switching at sunset) the old
+        // ANSWER intent is delivered again and would pick up a second, waiting call.
+        if (savedInstanceState == null) handle(intent)
 
         setContent {
             CallScreen(

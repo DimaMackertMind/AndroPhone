@@ -82,7 +82,8 @@ object UI {
 @Composable
 fun rememberPhoto(uri: Uri?, maxSize: Int = 1440): Bitmap? {
     val ctx = LocalContext.current
-    val bmp by produceState<Bitmap?>(null, uri, maxSize) {
+    val version = ContactRepo.photoVersion.intValue
+    val bmp by produceState<Bitmap?>(null, uri, maxSize, version) {
         value = uri?.let { withContext(Dispatchers.IO) { ContactRepo.loadBitmap(ctx, it, maxSize) } }
     }
     return bmp

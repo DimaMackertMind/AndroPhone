@@ -165,9 +165,20 @@ internal class CallerPhotoPicker(
     var busy by mutableStateOf(false)
         internal set
     internal var source by mutableStateOf<Bitmap?>(null)
+    /** Chooser "Galerie / Im Internet suchen" is open */
+    internal var choosing by mutableStateOf(false)
+    /** Web image search is open with this query */
+    internal var searchQuery by mutableStateOf<String?>(null)
+    /** Nothing of the picker is on screen */
+    val idle get() = source == null && !choosing && searchQuery == null
 
     fun launch() {
         if (busy) return
+        choosing = true
+    }
+
+    internal fun launchGallery() {
+        choosing = false
         launcher.launch(
             androidx.activity.result.PickVisualMediaRequest(
                 androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly
@@ -202,17 +213,21 @@ internal fun rememberCallerPhotoPicker(): CallerPhotoPicker {
 internal fun CallerPhotoPicker.Host(contactId: Long, lookupKey: String, name: String, onSaved: () -> Unit) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
+    Overlays(name)
     val src = source ?: return
     PhotoEditor(
         src, name,
         onCancel = { source = null },
         onDone = { portrait ->
+            if (busy) return@PhotoEditor
+            busy = true
             scope.launch {
                 val ok = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                     runCatching { de.mackerts.telefon.CallerPhotos.save(ctx, contactId, lookupKey, portrait) }.getOrDefault(false)
                         .also { de.mackerts.telefon.ContactRepo.clearPhotoCache() }
                 }
                 source = null
+                busy = false
                 onSaved()
                 android.widget.Toast.makeText(
                     ctx, if (ok) "Anruferbild gespeichert" else "Speichern fehlgeschlagen", android.widget.Toast.LENGTH_SHORT,

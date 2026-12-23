@@ -212,7 +212,7 @@ fun MessageSheet(number: String, onDismiss: () -> Unit) {
         scope.launch { state.hide() }.invokeOnCompletion { onDismiss() }
     }
     // Floating frosted-glass action sheet (iOS style): grouped rows + separate cancel pill
-    val glass = UI.Surface.copy(alpha = 0.90f)
+    val glass = UI.Surface
     val stroke = Color.White.copy(alpha = if (UI.light) 0.7f else 0.10f)
     ModalBottomSheet(
         onDismissRequest = onDismiss,

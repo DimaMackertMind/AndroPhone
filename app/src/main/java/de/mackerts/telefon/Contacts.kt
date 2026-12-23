@@ -211,7 +211,14 @@ object ContactRepo {
     }
 
     /** Forget cached photos (after a contact photo was changed). */
-    fun clearPhotoCache() = cache.evictAll()
+    fun clearPhotoCache() {
+        cache.evictAll()
+        photoVersion.intValue++
+    }
+
+    /** Bumped whenever photos change: Android reuses the same photo URI for a new picture,
+     *  so UI that remembers bitmaps by URI must also key on this. */
+    val photoVersion = androidx.compose.runtime.mutableIntStateOf(0)
 
     fun loadBitmap(ctx: Context, uri: Uri, maxSize: Int = 1440): Bitmap? {
         if (uri.scheme == "demo") return Demo.art(uri, maxSize)

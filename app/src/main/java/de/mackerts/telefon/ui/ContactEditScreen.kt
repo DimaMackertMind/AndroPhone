@@ -96,7 +96,7 @@ internal fun ContactEditScreen(
             }.getOrNull()
         }
     }
-    BackHandler(enabled = photoPicker.source == null, onBack = onCancel)
+    BackHandler(enabled = photoPicker.idle, onBack = onCancel)
 
     LaunchedEffect(contactId) {
         val loaded = if (contactId == null) null else withContext(Dispatchers.IO) { runCatching { ContactEditor.load(ctx, contactId) }.getOrNull() }
@@ -249,6 +249,7 @@ internal fun ContactEditScreen(
         }
     }
 
+    photoPicker.Overlays(cur?.displayName?.ifBlank { null } ?: cur?.company.orEmpty())
     photoPicker.source?.let { src ->
         PhotoEditor(
             src, cur?.displayName?.ifBlank { null } ?: "Neuer Kontakt",

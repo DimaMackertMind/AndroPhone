@@ -71,6 +71,13 @@ class SpamScreeningService : CallScreeningService() {
         Thread {
             val number = details.handle?.schemeSpecificPart.orEmpty()
             val response = CallResponse.Builder()
+            // Any error → let the call through normally (never leave Telecom waiting)
+            if (runCatching { decide(ctx, number, response) }.isFailure) response.setDisallowCall(false).setSilenceCall(false)
+            runCatching { respondToCall(details, response.build()) }
+        }.start()
+    }
+
+    private fun decide(ctx: android.content.Context, number: String, response: CallResponse.Builder) {
             when {
                 number.isBlank() && SpamSettings.blockHidden(ctx) ->
                     response.setDisallowCall(true).setRejectCall(true).setSkipNotification(true)
@@ -80,7 +87,5 @@ class SpamScreeningService : CallScreeningService() {
                 AppSettings.inQuietHours(ctx) && ContactRepo.lookup(ctx, number)?.starred != true ->
                     response.setSilenceCall(true)
             }
-            runCatching { respondToCall(details, response.build()) }
-        }.start()
     }
 }

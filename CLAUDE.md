@@ -36,13 +36,13 @@ adb shell cmd role get-role-holders android.app.role.DIALER   # must print de.ma
 The app is the real default dialer on a real phone. A blind tap once placed a real call.
 
 - **Never `adb install` while the user may be calling.** Updating the package kills the InCallService; a call
-  that is running or being placed at that moment falls back to the stock Google dialer UI. Check
-  `adb shell dumpsys telecom | grep -A1 "mCalls:"` is empty right before installing, and tell the user an install is coming.
+  that is running or being placed at that moment falls back to the stock Google dialer UI. Right before installing, check that
+  `adb shell dumpsys telecom | sed -n '/mCalls:/,/mCallAudioManager/p' | grep -c "TC@"` prints 0, and tell the user an install is coming.
 - Take a screenshot (`adb exec-out screencap -p > file.png`) **before every tap** and look at it.
 - One tap per step. Never chain blind taps.
 - Never tap call buttons, favourite cards (tap = call), or swipe right on rows (= call).
 - In the call history a tap opens the info sheet (no call), but only in current builds; verify the build first.
-- After testing: `adb shell dumpsys telecom | grep -A1 "mCalls:"` must be empty.
+- After testing: the same check must print 0 (a plain `grep -A1 "mCalls:"` falsely matches `mCallAudioManager`).
 - Never save/delete real contacts while testing (the contact editor writes to the user's Google account).
 
 ## Screenshots (anonymous)
